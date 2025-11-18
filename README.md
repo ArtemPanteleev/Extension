@@ -1,48 +1,137 @@
 # ProjectAddIn Vega
 
-Проект представляет собой VSTO-дополнение для Microsoft Project, которое автоматизирует подготовку отчетов, синхронизирует задачи с Outlook и Word, а также упрощает ежедневную работу проектных менеджеров. Решение упаковано в виде .NET Framework 4.8-библиотеки и интегрируется в ленту MS Project отдельной вкладкой.
+ProjectAddIn Vega — корпоративное VSTO-дополнение для Microsoft Project (MSP), помогающее проектным менеджерам формировать регламентные отчеты, синхронизировать задачи с Outlook/Word и автоматизировать коммуникации. Аддин написан на C# (.NET Framework 4.8) и разворачивается как панель ленты (Ribbon) внутри MSP.
 
-## Возможности
+---
 
-- экспорт ключевых данных проекта в Word и Excel-шаблоны отчетности;
-- автоматическая рассылка отчетов и уведомлений через Outlook;
-- синхронизация задач между Project и Outlook;
-- визуальные формы для загрузки/фильтрации данных и истории изменений;
-- централизованный доступ к константам и сервисам через слой `Business` и `Integration`.
+## Ключевые возможности
 
-## Архитектура
+**Отчётность**
+- выгрузка план-фактных данных в Word/Excel-шаблоны, поддержка корпоративных макросов;
+- авто-рассылка pdf/docx-отчетов через Outlook по заранее заданным адресатам;
+- управление фильтрами и параметрами выгрузки через отдельные WinForms-диалоги.
 
-- `Business` — модели данных и сервисы доменной логики, включая работу с отчетами и проектными данными;
-- `Integration` — обертки над API MS Project, Outlook и Word;
-- `UI` — VSTO-лента и WinForms-формы для сценариев пользователей;
-- `ThisAddIn` — точка входа дополнения и конфигурация события загрузки.
+**Синхронизация задач**
+- двустороннее создание/обновление задач между MS Project и Outlook (почта + календарь);
+- пакетное создание напоминаний и контрольных точек;
+- мониторинг статусов задач и формирование истории изменений.
+
+**Коммуникации и автоматизация**
+- генерация согласований, писем, уведомлений по шаблонам Word;
+- подсистема констант `ProjectConstants` для быстрого переключения окружений;
+- скрипты деплоя (Inno Setup / ClickOnce) с поддержкой подписи.
+
+---
+
+## Архитектура и структура каталогов
+
+```
+ProjectAddIn_Vega_v.2/
+├── Business/                 # Доменные модели, сервисы, константы
+│   ├── Constants/            # Глобальные настройки, шаблоны сообщений
+│   ├── Models/               # DTO: ProjectData, ReportData, TaskData
+│   └── Services/             # Логика загрузки данных, формирования отчетов
+├── Integration/              # Обертки над API MS Project, Outlook, Word
+├── UI/                       # Ribbon и WinForms-формы (Form1-Form6, Wizard'ы)
+├── Properties/               # AssemblyInfo, ресурсы, настройки
+├── Resources/                # Иконки, изображения для ленты
+├── ThisAddIn*.cs             # Точка входа аддина и designer-файлы
+├── MSProjectVegaSetupScript.iss  # Скрипт инсталлятора Inno Setup
+├── ProjectAddIn_Vega_v.2.csproj  # Основной проект
+└── ProjectAddIn_Vega_v.1.sln     # Решение Visual Studio
+```
+
+### Основные компоненты
+- `Business.Services.ProjectDataService` — чтение данных из MSP и подготовка структурированных DTO.
+- `Business.Services.ReportService` — построение отчетных документов, взаимодействие с `WordService`.
+- `Integration.MSProjectService/WordService/OutlookService` — изолируют работу с COM API, заботятся об освобождении ресурсов.
+- `UI.Ribbon2` — определяет вкладку на ленте и связывает кнопки с формами.
+- `FormX` — сценарные формы (загрузка отчета, отправка писем, история изменений и т.д.).
+- `ThisAddIn` — регистрирует обработчики событий, инициализирует DI-контейнер (при необходимости) и конфигурацию.
+
+---
+
+## Технологический стек
+
+| Компонент                | Версия / детали                          |
+|-------------------------|------------------------------------------|
+| .NET Framework           | 4.8                                      |
+| Visual Studio            | 2019+ (Workload **Office/SharePoint**)   |
+| MS Project               | 2016 или новее                          |
+| Outlook/Word             | Office 2016+ (COM Interop)              |
+| VSTO Runtime             | Microsoft Visual Studio Tools for Office |
+| Inno Setup               | 6.x (для SetupScript)                   |
+
+---
 
 ## Требования
 
-- Windows 10/11;
-- Microsoft Project 2016+ с установленным VSTO Runtime;
-- Visual Studio 2019/2022 с рабочей нагрузкой **Office/SharePoint**;
-- .NET Framework 4.8 SDK.
+- Windows 10/11 x64 с установленным Office 2016+.
+- Права на установку доверенных сертификатов и запуск ClickOnce.
+- (Опционально) доступ к SMTP/Exchange, если используется встроенный `EmailService`.
 
-## Быстрый старт
+---
 
-1. Клонировать репозиторий `Extension` и перейти в каталог `ProjectAddIn_Vega_v.2`.
-2. Открыть решение `ProjectAddIn_Vega_v.1.sln` в Visual Studio.
-3. Установить сертификат подписи `ProjectAddIn_Vega_v.1_TemporaryKey.pfx` (при необходимости заменить на ваш).
-4. Собрать проект в конфигурации `Debug|Any CPU` и выполнить `Publish` для генерации VSTO-манифеста.
-5. Запустить `MSProjectVegaSetupScript.iss` (Inno Setup) либо использовать стандартный ClickOnce-инсталлятор.
+## Подготовка окружения (Quick Start)
 
-## Сборка и тестирование
+1. **Клонирование**
+   - `git clone https://github.com/<org>/Extension.git`
+   - `cd Extension/ProjectAddIn_Vega_v.2`
+2. **Настройка сертификата**
+   - двукратно щёлкнуть `ProjectAddIn_Vega_v.1_TemporaryKey.pfx` и импортировать в *Current User → Personal*;
+   - при необходимости заменить на корпоративный сертификат и обновить `csproj` (параметры `ManifestKeyFile`, `ManifestCertificateThumbprint`).
+3. **Сборка в Visual Studio**
+   - открыть `ProjectAddIn_Vega_v.1.sln`;
+   - выбрать конфигурацию `Debug|Any CPU` (или нужную платформу `x86/x64`);
+   - выполнить `Rebuild`.
+4. **Публикация**
+   - `Build → Publish ProjectAddIn_Vega_v.2...` (ClickOnce) или `msbuild ProjectAddIn_Vega_v.2.csproj /t:Publish /p:Configuration=Release`;
+   - для MSI-установки собрать `MSProjectVegaSetupScript.iss` через Inno Setup.
+5. **Установка и проверка**
+   - запустить ClickOnce-инсталлятор (или MSI) на таргетной машине;
+   - открыть Microsoft Project → новая вкладка «Vega» должна появиться автоматически.
 
-- `Build` производится стандартной командой Visual Studio (`Ctrl+Shift+B`) либо `msbuild ProjectAddIn_Vega_v.2.csproj /p:Configuration=Release`.
-- Тесты для `EmailService` находятся в `EmailServiceTest.cs`; запуск через `dotnet test` в каталоге решения.
+---
 
-## Деплой
+## Конфигурация
 
-- ClickOnce артефакты формируются в `bin/<Configuration>/app.publish`.
-- При CI/CD рекомендуется публиковать релизные сборки и подписывать их корпоративным сертификатом.
+- Основные константы (пути шаблонов, адреса SMTP, учетные данные) задаются в `Business/Constants/ProjectConstants.cs`.
+- Для чувствительных данных рекомендуется:
+  - использовать защищенный раздел (Windows Credential Manager, Azure Key Vault, локальные .config-трансформации);
+  - не коммитить реальные пароли/сертификаты — задействовать пользовательские `app.config` или `user.config`.
+- Локализация: строки UI можно вынести в `Resources.resx` для многоязыковой поддержки.
 
-## Лицензия
+---
 
-Укажите выбранную лицензию (например, MIT или внутреннюю). Если политика компании не позволяет открывать исходный код, оставьте раздел пустым либо добавьте ссылку на внутренний документ.
+## Сборка, тесты и проверка качества
 
+- **Сборка**  
+  `msbuild ProjectAddIn_Vega_v.2.csproj /p:Configuration=Release /p:Platform=\"AnyCPU\"`
+
+- **Юнит-тесты**  
+  Тесты `EmailServiceTest.cs` реализованы в рамках MSTest/NUnit (обновите при необходимости). Запуск:
+  ```
+  dotnet test ProjectAddIn_Vega_v.1.sln
+  ```
+
+- **Smoke-тест** (ручной)
+  1. Создать тестовый план в MSP.
+  2. Через вкладку «Vega» выгрузить отчет и отправить почтой.
+  3. Проверить наличие задачи в Outlook и корректность статусов.
+
+---
+
+## Деплой и релизы
+
+- **ClickOnce**  
+  - Артефакты: `bin/<Configuration>/app.publish`.  
+  - Настройте `PublishUrl` и `InstallUrl` в `csproj` для корпоративных серверов.
+
+---
+
+## Отладка и устранение проблем
+
+- Используйте `Debug`-сборку и включите `System.Diagnostics.Trace` для сервисов интеграций.
+- При «подвисании» COM-объектов убедитесь, что все ссылки освобождаются посредством `try/finally`.
+- Проблемы с правами сертификата: запускайте Visual Studio «от имени администратора» или установите сертификат в нужное хранилище вручную.
+- Для диагностики ClickOnce см. `%LOCALAPPDATA%\Apps\2.0\...` и `dfshim.dll` логи в Event Viewer.
