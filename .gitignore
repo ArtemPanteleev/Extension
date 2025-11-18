@@ -1,0 +1,48 @@
+.vs/
+.idea/
+.vscode/
+
+# Build outputs
+[Bb]in/
+[Oo]bj/
+Debug/
+Release/
+[Bb]uild/
+*.dll
+*.exe
+*.pdb
+*.cache
+
+# Visual Studio settings
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.psess
+
+# NuGet
+packages/
+*.nupkg
+project.lock.json
+
+# Tests and analysis
+TestResult*/
+*.VisualState.xml
+
+# Tools
+_ReSharper*/
+*.DotSettings.user
+
+# Logs
+*.log
+
+# Publish artifacts
+*.Publish.xml
+
+# Other generated files
+*.opendb
+*.opensdf
+*.sdf
+*.dbmdl
+*.tss
+
